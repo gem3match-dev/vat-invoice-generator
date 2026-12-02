@@ -1,0 +1,46 @@
+{
+  "title": "VAT INVOICE",
+  "supplier": {
+    "name": "示例贸易有限公司 / Example Trading Co., Ltd.",
+    "address": ["广东省深圳市南山区科技园南路 88 号 3 栋 501"],
+    "vat_id": "CN91310115MA1K3XYZ12",
+    "registration": "91440300MA5FXXXX2Y",
+    "email": "billing@example.com"
+  },
+  "buyer": {
+    "name": "Muster GmbH",
+    "address": ["Hauptstraße 12", "10115 Berlin", "Germany"],
+    "vat_id": "DE123456789"
+  },
+  "invoice": {
+    "number": "INV-2026-12-0001",
+    "issue_date": "2026-12-03",
+    "supply_date": "2026-11-28",
+    "order_ref": "AliExpress 8123456789012345",
+    "currency": "EUR",
+    "payment_terms": "Paid via platform"
+  },
+  "items": [
+    {
+      "description": "Stainless steel earrings, gold plated, 8mm",
+      "sku_label": "Order line",
+      "sku": "AE-88123-01",
+      "qty": 250,
+      "unit_price": 0.86,
+      "tax_rate": 19
+    },
+    {
+      "description": "Gift box, kraft paper, 60x60x20mm",
+      "sku_label": "Order line",
+      "sku": "AE-88123-02",
+      "qty": 250,
+      "unit_price": 0.12,
+      "tax_rate": 19
+    }
+  ],
+  "notes": [
+    "This document restates the transaction recorded in the platform order above as a VAT invoice.",
+    "Supplier identity, VAT number and line-item prices are declared by the supplier named on this invoice."
+  ],
+  "generator": "VAT Invoice Generator"
+}
