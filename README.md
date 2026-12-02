@@ -61,6 +61,10 @@ render correctly — pass `subfontIndex=0` for the TTC files or the font silentl
 Everything runs in the browser. No analytics, no server, no upload, no account.
 The draft is stored only in your own browser's localStorage.
 
+## Affiliate
+
+If you write about marketplace bookkeeping and want to recommend this tool, I pay 30% of each sale. Apply through [the affiliate form](https://longjiao5.gumroad.com/affiliates) and I approve it by hand.
+
 ## License
 
 MIT
