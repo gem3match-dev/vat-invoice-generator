@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="google" content="notranslate">
+<title>VAT Invoice Generator for Marketplace Orders</title>
+<style>
+:root{
+  --bg:#f7f8fa; --card:#fff; --ink:#111827; --muted:#6b7280;
+  --line:#e5e7eb; --accent:#2563eb; --accent-soft:#eff6ff; --danger:#dc2626;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;
+  -webkit-text-size-adjust:100%;
+}
+.notranslate{translate:no}
+.wrap{max-width:1100px;margin:0 auto;padding:28px 20px 80px}
+h1{font-size:26px;margin:0 0 6px;font-weight:650;letter-spacing:-.02em}
+.sub{color:var(--muted);margin:0 0 26px;font-size:14px;max-width:640px}
+.grid{display:grid;grid-template-columns:380px 1fr;gap:22px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px}
+.card h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 14px;font-weight:600}
+label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}
+input,textarea,select{
+  width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;
+  font:inherit;font-size:14px;background:#fff;color:var(--ink)
+}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+textarea{resize:vertical;min-height:64px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{
+  font:inherit;font-size:14px;padding:10px 18px;border-radius:8px;border:1px solid var(--line);
+  background:#fff;color:var(--ink);cursor:pointer;font-weight:500
+}
+button:hover{background:#fafafa}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+button.primary:hover{background:#1d4ed8}
+button.ghost{background:transparent;border:none;color:var(--muted);font-size:13px;padding:6px 8px}
+button.ghost:hover{color:var(--danger);background:transparent}
+.item{border:1px solid var(--line);border-radius:9px;padding:14px;margin-bottom:10px;position:relative;background:#fcfcfd}
+.item .del{position:absolute;top:8px;right:10px}
+.actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+
+/* 预览区 */
+.preview-shell{background:#fff;border:1px solid var(--line);border-radius:12px;padding:0;overflow:hidden}
+.preview-bar{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:12px 18px;border-bottom:1px solid var(--line);background:#fbfbfc
+}
+.preview-bar span{font-size:13px;color:var(--muted)}
+#paper{padding:36px 40px;min-height:600px}
+@media(max-width:900px){#paper{padding:24px 18px}}
+
+/* 发票样式 */
+.inv-title{font-size:22px;font-weight:700;margin:0 0 22px;letter-spacing:-.01em}
+.parties{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-bottom:22px}
+.party-label{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:5px;font-weight:600}
+.party-name{font-weight:600;font-size:14px}
+.party-line{font-size:13px;color:#374151;line-height:1.5}
+.meta{width:100%;border-collapse:collapse;margin-bottom:22px;font-size:13px}
+.meta td{border:1px solid #e5e7eb;padding:7px 10px}
+.meta td.k{background:#f9fafb;font-weight:600;width:22%;color:#374151}
+.items{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:18px}
+.items th{
+  background:#f3f4f6;text-align:left;padding:9px 10px;border:1px solid #e5e7eb;
+  font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#4b5563;font-weight:600
+}
+.items td{padding:9px 10px;border:1px solid #e5e7eb;vertical-align:top}
+.items .num{text-align:right;white-space:nowrap}
+.items .desc{font-size:13px}
+.items .sku{color:var(--muted);font-size:11.5px;margin-top:2px}
+.sums{margin-left:auto;width:300px;border-collapse:collapse;font-size:13px}
+.sums td{padding:8px 10px;border:1px solid #e5e7eb}
+.sums td.k{font-weight:600;background:#f9fafb}
+.sums td.v{text-align:right;white-space:nowrap}
+.sums tr.total td{background:#f3f4f6;font-weight:700;font-size:14px}
+.notes{margin-top:20px;font-size:11.5px;color:var(--muted);line-height:1.55}
+.notes p{margin:0 0 5px}
+.empty{color:var(--muted);font-size:14px;text-align:center;padding:80px 20px}
+
+.hint{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.5}
+.warn{background:#fffbeb;border:1px solid #fde68a;color:#92400e;padding:10px 13px;border-radius:8px;font-size:12.5px;margin-bottom:18px}
+
+@media print{
+  body{background:#fff}
+  .wrap{padding:0;max-width:none}
+  .card,.preview-bar,.actions,h1,.sub,.warn{display:none!important}
+  .grid{display:block}
+  .preview-shell{border:none;border-radius:0}
+  #paper{padding:0}
+  @page{size:A4;margin:16mm}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>VAT invoice for marketplace orders</h1>
+  <p class="sub">
+    Marketplaces issue an IOSS payment receipt, not a VAT invoice. If you resell or
+    book the purchase, your accountant needs the supplier's legal name, VAT number
+    and itemised lines. Fill this in and print to PDF.
+  </p>
+
+  <div class="warn">
+    This tool formats the document. It does not verify that the numbers you enter are correct,
+    and it is not tax advice. Check the result against your local invoice rules before filing.
+  </div>
+
+  <div class="grid">
+    <!-- 左：表单 -->
+    <div class="card">
+      <h2>Supplier</h2>
+      <label>Legal name</label>
+      <input id="s_name" placeholder="Shenzhen Example Trading Co., Ltd.">
+      <label>Address (one line per row)</label>
+      <textarea id="s_address" placeholder="No. 88 Keyuan South Road&#10;Nanshan, Shenzhen 518057&#10;China"></textarea>
+      <div class="row">
+        <div><label>VAT / tax ID</label><input id="s_vat" placeholder="CN9131..."></div>
+        <div><label>Reg. number</label><input id="s_reg" placeholder="91440300..."></div>
+      </div>
+      <label>Email</label>
+      <input id="s_email" placeholder="billing@example.com">
+
+      <h2 style="margin-top:26px">Buyer</h2>
+      <label>Legal name</label>
+      <input id="b_name" placeholder="Muster GmbH">
+      <label>Address (one line per row)</label>
+      <textarea id="b_address" placeholder="Hauptstraße 12&#10;10115 Berlin&#10;Germany"></textarea>
+      <label>VAT ID (optional)</label>
+      <input id="b_vat" placeholder="DE123456789">
+
+      <h2 style="margin-top:26px">Invoice</h2>
+      <div class="row">
+        <div><label>Invoice number</label><input id="i_number" value="INV-2026-0001"></div>
+        <div><label>Currency</label><input id="i_currency" value="EUR"></div>
+      </div>
+      <div class="row">
+        <div><label>Invoice date</label><input id="i_date" type="date"></div>
+        <div><label>Supply date</label><input id="i_supply" type="date"></div>
+      </div>
+      <label>Order reference</label>
+      <input id="i_order" placeholder="AliExpress 8123456789012345">
+      <label>Payment terms</label>
+      <input id="i_terms" placeholder="Paid via platform">
+
+      <h2 style="margin-top:26px">Line items</h2>
+      <div id="items"></div>
+      <button class="ghost" id="addItem" style="color:var(--accent);font-weight:600">+ Add line</button>
+
+      <details style="margin-top:16px;border:1px solid var(--line);border-radius:9px;padding:12px;background:#fcfcfd">
+        <summary style="cursor:pointer;font-size:13px;font-weight:600;color:var(--accent)">
+          Paste order text instead of typing
+        </summary>
+        <p class="hint" style="margin-top:10px">
+          Copy the order details block from your marketplace order page and paste it here.
+          Lines that look like <code>Product name  x2  €12.50</code> become invoice rows.
+          Check every row before you print — parsing guesses.
+        </p>
+        <textarea id="paste" placeholder="Wireless Earbuds Pro  x2  12.50&#10;USB-C Cable 1m  x5  1.20"></textarea>
+        <button id="parse" style="margin-top:8px">Parse into lines</button>
+      </details>
+
+      <h2 style="margin-top:26px">Notes</h2>
+      <textarea id="i_notes" placeholder="One note per line, optional"></textarea>
+
+      <div class="actions">
+        <button class="primary" id="print">Print / Save as PDF</button>
+        <button id="reset">Clear all</button>
+      </div>
+      <p class="hint">
+        Nothing leaves your browser. There is no server, no account, and no upload.
+      </p>
+      <p class="hint" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">
+        <a href="./privacy.html" style="color:var(--muted)">Privacy</a>
+        &nbsp;·&nbsp;
+        <a href="./terms.html" style="color:var(--muted)">Terms</a>
+        &nbsp;·&nbsp;
+        <a href="mailto:longjiao1986@vip.qq.com" style="color:var(--muted)">Contact</a>
+      </p>
+    </div>
+
+    <!-- 右：预览 -->
+    <div class="preview-shell">
+      <div class="preview-bar">
+        <span>Live preview</span>
+        <span id="totals"></span>
+      </div>
+      <div id="paper"><div class="empty">Fill the form on the left.</div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const money = (n, cur) => {
+  const v = Number(n || 0);
+  return v.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+};
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c =>
+  ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const lines = v => String(v||'').split('\n').map(s=>s.trim()).filter(Boolean);
+
+let items = [{desc:'', sku:'', qty:1, price:0, rate:19}];
+
+function renderItemsForm(){
+  $('items').innerHTML = items.map((it,i)=>`
+    <div class="item">
+      <button class="ghost del" data-del="${i}">Remove</button>
+      <label>Description</label>
+      <input data-f="${i}" data-k="desc" value="${esc(it.desc)}" placeholder="Stainless steel earrings, gold plated">
+      <div class="row" style="margin-top:8px">
+        <div><label>SKU / line ref</label><input data-f="${i}" data-k="sku" value="${esc(it.sku)}" placeholder="AE-88123-01"></div>
+        <div><label>Qty</label><input data-f="${i}" data-k="qty" type="number" min="0" step="1" value="${it.qty}"></div>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <div><label>Unit price (net)</label><input data-f="${i}" data-k="price" type="number" min="0" step="0.01" value="${it.price}"></div>
+        <div><label>VAT rate %</label><input data-f="${i}" data-k="rate" type="number" min="0" step="0.1" value="${it.rate}"></div>
+      </div>
+    </div>`).join('');
+  $('items').querySelectorAll('input').forEach(inp=>{
+    inp.addEventListener('input', e=>{
+      const i = +e.target.dataset.f, k = e.target.dataset.k;
+      items[i][k] = (k==='qty'||k==='price'||k==='rate') ? e.target.value : e.target.value;
+      render();
+    });
+  });
+  $('items').querySelectorAll('[data-del]').forEach(b=>{
+    b.addEventListener('click', e=>{
+      items.splice(+e.target.dataset.del,1);
+      if(!items.length) items.push({desc:'',sku:'',qty:1,price:0,rate:19});
+      renderItemsForm(); render();
+    });
+  });
+}
+
+function compute(){
+  let net=0, vat=0;
+  const rows = items.map(it=>{
+    const q = Number(it.qty||0), p = Number(it.price||0), r = Number(it.rate||0);
+    const ln = Math.round(q*p*100)/100;
+    const lv = Math.round(ln*r)/100;
+    net += ln; vat += lv;
+    return {...it, lineNet:ln, lineVat:lv};
+  });
+  net = Math.round(net*100)/100;
+  vat = Math.round(vat*100)/100;
+  return {rows, net, vat, gross: Math.round((net+vat)*100)/100};
+}
+
+function render(){
+  const cur = $('i_currency').value || 'EUR';
+  const {rows, net, vat, gross} = compute();
+
+  $('totals').textContent = net ? `${money(gross,cur)} ${cur} total` : '';
+
+  const sName = $('s_name').value.trim();
+  if(!sName && !rows.some(r=>r.desc)){
+    $('paper').innerHTML = '<div class="empty">Fill the form on the left.</div>';
+    return;
+  }
+
+  const notes = lines($('i_notes').value);
+
+  $('paper').innerHTML = `
+    <div class="inv-title">VAT INVOICE</div>
+    <div class="parties">
+      <div>
+        <div class="party-label">Supplier</div>
+        <div class="party-name">${esc(sName) || '—'}</div>
+        ${lines($('s_address').value).map(l=>`<div class="party-line">${esc(l)}</div>`).join('')}
+        ${$('s_vat').value ? `<div class="party-line">VAT ID: ${esc($('s_vat').value)}</div>`:''}
+        ${$('s_reg').value ? `<div class="party-line">Reg. No.: ${esc($('s_reg').value)}</div>`:''}
+        ${$('s_email').value ? `<div class="party-line">${esc($('s_email').value)}</div>`:''}
+      </div>
+      <div>
+        <div class="party-label">Buyer</div>
+        <div class="party-name">${esc($('b_name').value) || '—'}</div>
+        ${lines($('b_address').value).map(l=>`<div class="party-line">${esc(l)}</div>`).join('')}
+        ${$('b_vat').value ? `<div class="party-line">VAT ID: ${esc($('b_vat').value)}</div>`:''}
+      </div>
+    </div>
+
+    <table class="meta">
+      <tr><td class="k">Invoice number</td><td>${esc($('i_number').value)}</td>
+          <td class="k">Invoice date</td><td>${esc($('i_date').value)}</td></tr>
+      <tr><td class="k">Supply date</td><td>${esc($('i_supply').value)}</td>
+          <td class="k">Order reference</td><td>${esc($('i_order').value)||'—'}</td></tr>
+      <tr><td class="k">Currency</td><td>${esc(cur)}</td>
+          <td class="k">Payment terms</td><td>${esc($('i_terms').value)||'—'}</td></tr>
+    </table>
+
+    <table class="items">
+      <thead><tr>
+        <th style="width:8%">Qty</th><th>Description</th>
+        <th style="width:11%">VAT</th><th style="width:16%" class="num">Unit net</th>
+        <th style="width:14%" class="num">Net</th><th style="width:14%" class="num">VAT</th>
+      </tr></thead>
+      <tbody>
+        ${rows.map(r=>`<tr>
+          <td>${esc(r.qty)}</td>
+          <td class="desc">${esc(r.desc)}
+            ${r.sku?`<div class="sku">${esc(r.sku)}</div>`:''}</td>
+          <td>${esc(r.rate)}%</td>
+          <td class="num">${money(r.price,cur)}</td>
+          <td class="num">${money(r.lineNet,cur)}</td>
+          <td class="num">${money(r.lineVat,cur)}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>
+
+    <table class="sums">
+      <tr><td class="k">Total net</td><td class="v">${money(net,cur)}</td></tr>
+      <tr><td class="k">Total VAT</td><td class="v">${money(vat,cur)}</td></tr>
+      <tr class="total"><td class="k">Total due</td><td class="v">${money(gross,cur)} ${esc(cur)}</td></tr>
+    </table>
+
+    ${notes.length?`<div class="notes">
+      <p style="font-weight:600;color:#4b5563">Notes</p>
+      ${notes.map(n=>`<p>${esc(n)}</p>`).join('')}
+    </div>`:''}
+  `;
+}
+
+// 事件绑定
+const FIELD_IDS = ['s_name','s_address','s_vat','s_reg','s_email','b_name','b_address','b_vat',
+ 'i_number','i_currency','i_date','i_supply','i_order','i_terms','i_notes'];
+
+FIELD_IDS.forEach(id => $(id).addEventListener('input', ()=>{ save(); render(); }));
+
+/* ---- 本地保存：刷新、误关标签页都不该丢数据 ----
+   存在 localStorage，只在这台机器这个浏览器里，不上传任何地方。 */
+const STORE_KEY = 'vat_invoice_draft_v1';
+
+function save(){
+  try{
+    const data = {items, fields:{}};
+    FIELD_IDS.forEach(id => data.fields[id] = $(id).value);
+    localStorage.setItem(STORE_KEY, JSON.stringify(data));
+  }catch(e){ /* 隐私模式可能禁用 localStorage，忽略 */ }
+}
+
+function load(){
+  let raw = null;
+  try{ raw = localStorage.getItem(STORE_KEY); }catch(e){}
+  if(!raw) return false;
+  try{
+    const data = JSON.parse(raw);
+    if(Array.isArray(data.items) && data.items.length){
+      items = data.items.map(it=>({
+        desc: it.desc || '', sku: it.sku || '',
+        qty: it.qty ?? 1, price: it.price ?? 0, rate: it.rate ?? 19
+      }));
+    }
+    if(data.fields){
+      FIELD_IDS.forEach(id=>{
+        if(typeof data.fields[id] === 'string') $(id).value = data.fields[id];
+      });
+    }
+    return true;
+  }catch(e){ return false; }
+}
+
+$('addItem').addEventListener('click', ()=>{
+  items.push({desc:'',sku:'',qty:1,price:0,rate:items[items.length-1].rate});
+  renderItemsForm(); render();
+});
+
+/* 从粘贴的订单文本里抽行项目。
+   能认的形式（顺序不固定）：
+     Wireless Earbuds Pro  x2  12.50
+     Wireless Earbuds Pro  2 pcs  €12.50
+     Wireless Earbuds Pro  qty 2  USD 12.50
+   抽不出数量的行会被当成描述，数量默认 1、单价 0，让人自己补。 */
+function parseOrderText(raw){
+  const out = [];
+  const text = String(raw||'').replace(/\r/g,'');
+  for(const line of text.split('\n')){
+    let s = line.trim();
+    if(!s || s.length < 3) continue;
+    // 跳过明显的非商品行
+    if(/^(order|total|subtotal|shipping|tax|vat|payment|invoice|date|status|delivery)\b/i.test(s)) continue;
+    if(/^(合计|总计|小计|运费|税|订单|支付|时间|状态|物流)/.test(s)) continue;
+
+    let qty = null, price = null;
+
+    // 价格：先摘掉末尾金额（含货币符号前后缀、千分位）
+    const pm = s.match(/(?:[€$£¥]\s*)?(\d{1,3}(?:[,\s]\d{3})*(?:\.\d{1,2})?)\s*(?:€|eur|usd|gbp|\$|£|¥|元)?\s*$/i);
+    if(pm){
+      const v = parseFloat(pm[1].replace(/[,\s]/g,''));
+      if(!isNaN(v) && pm.index > 0){
+        price = v;
+        s = s.slice(0, pm.index);
+      }
+    }
+
+    // 数量：只认明确的写法，且要求前后有边界，避免把商品名里的字母吃掉
+    //   x2 / ×2 / 2 pcs / 2 pieces / 2 units / qty 2 / qty: 2 / 2个 / 2 件
+    const qtyPatterns = [
+      /(?:^|\s)[x×]\s?(\d{1,4})(?=\s|$)/i,
+      /(?:^|\s)(\d{1,4})\s*(?:pcs?|pieces?|units?|个|件)(?=\s|$)/i,
+      /(?:^|\s)qty\.?\s*:?\s*(\d{1,4})(?=\s|$)/i,
+    ];
+    for(const re of qtyPatterns){
+      const m = s.match(re);
+      if(m){
+        qty = parseInt(m[1], 10);
+        s = s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length);
+        break;
+      }
+    }
+
+    // 清掉残留的货币代码和标点，合并空白
+    let desc = s
+      .replace(/\b(USD|EUR|GBP|CNY|RMB|JPY)\b/gi, ' ')
+      .replace(/[€$£¥]/g, ' ')
+      .replace(/[-–—|:·,;]+/g, ' ')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+
+    if(!desc) desc = line.trim().replace(/\s{2,}/g,' ').slice(0, 80);
+    if(desc.length > 140) desc = desc.slice(0, 140);
+
+    out.push({
+      desc,
+      sku: '',
+      qty: qty || 1,
+      price: price || 0,
+      rate: items[items.length-1]?.rate ?? 19
+    });
+    if(out.length >= 40) break;
+  }
+  return out;
+}
+
+$('parse').addEventListener('click', ()=>{
+  const rows = parseOrderText($('paste').value);
+  if(!rows.length){
+    alert('没有识别到可用的行。请确认粘贴的内容里有商品名，最好带数量和单价。');
+    return;
+  }
+  // 如果当前只有一个空行，直接替换
+  const onlyEmpty = items.length === 1 && !items[0].desc && !Number(items[0].price);
+  items = onlyEmpty ? rows : items.concat(rows);
+  renderItemsForm();
+  render();
+  $('paste').value = '';
+});
+
+$('print').addEventListener('click', ()=> window.print());
+
+$('reset').addEventListener('click', ()=>{
+  if(!confirm('Clear everything? This also removes the saved draft in this browser.')) return;
+  document.querySelectorAll('input,textarea').forEach(el=>{
+    if(el.type !== 'date') el.value = '';
+  });
+  $('i_currency').value = 'EUR';
+  const iso = new Date().toISOString().slice(0,10);
+  $('i_date').value = iso;
+  $('i_supply').value = iso;
+  items = [{desc:'',sku:'',qty:1,price:0,rate:19}];
+  try{ localStorage.removeItem(STORE_KEY); }catch(e){}
+  renderItemsForm(); render();
+});
+
+// 初始化
+(function init(){
+  const restored = load();
+  if(!restored){
+    const t = new Date();
+    const iso = t.toISOString().slice(0,10);
+    $('i_date').value = iso;
+    $('i_supply').value = iso;
+  }
+  renderItemsForm();
+  render();
+})();
+</script>
+</body>
+</html>
